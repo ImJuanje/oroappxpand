@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuraOro · Compramos y vendemos oro</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.gal{position:relative;margin-top:26px}
+.track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding-bottom:4px}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(300px,78%);scroll-snap-align:start;margin:0}
+.slide .pic{height:220px;margin:0;font-size:4rem}
+.slide figcaption{color:var(--mut);font-size:.9rem;padding-top:8px}
+.arr{position:absolute;top:100px;width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);background:#0f0d0acc;color:var(--gold2);font-size:1.2rem;cursor:pointer}
+.arr.l{left:-8px}.arr.r{right:-8px}
+.split{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:24px}
+.split form{background:var(--card);padding:26px}
+.split iframe{width:100%;height:100%;min-height:380px;border:0;filter:grayscale(.3) invert(.92) hue-rotate(180deg)}
+textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0f0d0a;color:var(--txt);font:inherit;min-height:100px;resize:vertical}
+@media(max-width:760px){.split{grid-template-columns:1fr}.split iframe{min-height:300px}.arr{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="index.html">AuraOro</a>
+  <nav><a href="index.html" class="on">Inicio</a><a href="tasacion.html">Tasación</a><a href="tienda.html">Tienda</a><a href="#contacto">Contacto</a><a class="btn o" style="padding:6px 14px;font-size:.85rem" href="admin.html">Acceder al panel</a></nav>
+</div></header>
+
+<div class="hero wrap">
+  <h1>Su oro, al mejor precio.<br>Sin sorpresas.</h1>
+  <p>Compramos oro, plata y joyas de segunda mano con tasación transparente y pago inmediato. Y si busca una pieza, vendemos joyería de inversión y ocasión.</p>
+  <a class="btn" href="tasacion.html">Tasar mi oro</a>
+  <a class="btn o" href="tienda.html">Ver tienda</a>
+</div>
+
+<div class="ticker">Oro 24k hoy: <b data-precio></b> · Oro 18k: <b id="p18"></b></div>
+
+<section class="wrap">
+  <h2>Qué hacemos</h2>
+  <div class="grid">
+    <div class="card"><div class="ico">💰</div><h3>Compramos oro</h3><p>Joyas rotas, cadenas, anillos, monedas y lingotes. Pesamos delante de usted y pagamos al momento.</p></div>
+    <div class="card"><div class="ico">⚖️</div><h3>Tasación online</h3><p>Calcule una estimación en segundos según quilates y peso, antes de venir a la tienda.</p></div>
+    <div class="card"><div class="ico">💍</div><h3>Joyería a la venta</h3><p>Piezas seleccionadas y certificadas, también de segunda mano, a precio de peso más trabajo.</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Cómo funciona</h2>
+  <div class="grid">
+    <div class="card"><h3>1. Calcule</h3><p>Use la tasación online para una estimación orientativa.</p></div>
+    <div class="card"><h3>2. Visítenos</h3><p>Verificamos pureza y peso con balanza y ácido o fluorescencia.</p></div>
+    <div class="card"><h3>3. Cobre</h3><p>Oferta cerrada y pago en efectivo o transferencia, con factura de compra.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="info-tasacion">
+  <div class="two" style="align-items:center">
+    <div>
+      <h2>Tasación online</h2>
+      <p style="color:var(--mut);margin-bottom:14px">Sepa cuánto vale su oro antes de salir de casa. Indique el tipo de pieza, los quilates y el peso, y la calculadora le da un rango de oferta en el momento, con el precio del oro del día.</p>
+      <p style="color:var(--mut)">✔ Gratis y sin compromiso<br>✔ Desde 9k hasta 24k<br>✔ Descuenta piedras y partes no metálicas<br>✔ Solicitud directa por WhatsApp con sus datos ya rellenos</p>
+      <br>
+      <a class="btn" href="tasacion.html">Calcular mi tasación</a>
+    </div>
+    <div class="card res">
+      <p style="color:var(--mut)">Ejemplo: cadena de oro 18k, 12 g</p>
+      <div class="big">≈ 640 € – 740 €</div>
+      <p class="note">Estimación orientativa. El valor final se confirma en tienda tras verificar pureza y peso.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="info-tienda">
+  <h2>Tienda online</h2>
+  <p style="color:var(--mut)">Joyería de oro y piezas de inversión, seleccionadas y revisadas por nosotros. Reserve online y recoja en tienda.</p>
+  <div class="grid">
+    <div class="card"><div class="ico">💍</div><h3>Joyería 18k</h3><p>Anillos, alianzas, cadenas, pendientes y colgantes, nuevos y de segunda mano.</p></div>
+    <div class="card"><div class="ico">🪙</div><h3>Inversión</h3><p>Lingotes y monedas de oro con certificado, al precio del día más un margen claro.</p></div>
+    <div class="card"><div class="ico">🛒</div><h3>Reserva sin pago online</h3><p>Añada al carrito, envíe la reserva por WhatsApp y pague al recogerla.</p></div>
+    <div class="card"><div class="ico">🛡️</div><h3>Garantía y factura</h3><p>Todas las piezas con factura, punzón de contraste y garantía de autenticidad.</p></div>
+  </div>
+  <br>
+  <a class="btn o" href="tienda.html">Ir a la tienda</a>
+</section>
+
+<section class="wrap">
+  <h2>Galería</h2>
+  <div class="gal">
+    <button class="arr l" aria-label="Anterior" onclick="mv(-1)">‹</button>
+    <div class="track" id="track">
+      <figure class="slide"><div class="pic">💍</div><figcaption>Anillos de oro 18k</figcaption></figure>
+      <figure class="slide"><div class="pic">⛓️</div><figcaption>Cadenas y pulseras</figcaption></figure>
+      <figure class="slide"><div class="pic">🪙</div><figcaption>Monedas y lingotes</figcaption></figure>
+      <figure class="slide"><div class="pic">✨</div><figcaption>Pendientes y colgantes</figcaption></figure>
+      <figure class="slide"><div class="pic">⚖️</div><figcaption>Tasación en tienda</figcaption></figure>
+      <figure class="slide"><div class="pic">🏪</div><figcaption>Nuestro local</figcaption></figure>
+    </div>
+    <button class="arr r" aria-label="Siguiente" onclick="mv(1)">›</button>
+  </div>
+</section>
+
+<section class="wrap" id="contacto">
+  <h2>¿Hablamos?</h2>
+  <p style="color:var(--mut)">C/ Ejemplo, 12 · Lun-Sáb 10:00-14:00 / 17:00-20:00</p>
+  <div class="split">
+    <form name="contacto" method="POST" data-netlify="true" onsubmit="addLead({tipo:'Contacto',nombre:this.nombre.value,telefono:this.telefono.value,detalle:this.mensaje.value})">
+      <input type="hidden" name="form-name" value="contacto">
+      <label>Nombre</label><input name="nombre" required>
+      <label>Teléfono</label><input name="telefono" type="tel" required>
+      <label>Email</label><input name="email" type="email">
+      <label>Mensaje</label><textarea name="mensaje" placeholder="Cuéntenos qué quiere vender o comprar"></textarea>
+      <br><br>
+      <button class="btn" type="submit">Enviar</button>
+      <a class="btn o" id="wa" href="#" style="margin-left:6px">WhatsApp</a>
+    </form>
+    <iframe title="Ubicación" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Albacete,Espa%C3%B1a&output=embed"></iframe>
+  </div>
+</section>
+
+<footer>© 2026 AuraOro · Web demo · <a href="admin.html">Acceso panel</a></footer>
+<script src="config.js"></script>
+<script src="chat.js"></script>
+<script>
+document.getElementById("p18").textContent=(CONFIG.precio24k*.75).toFixed(2).replace(".",",")+" €/g";
+function mv(d){const t=document.getElementById("track");t.scrollBy({left:d*(t.firstElementChild.offsetWidth+16)})}
+document.getElementById("wa").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent("Hola, quería información.");
+</script>
+</body>
+</html>
