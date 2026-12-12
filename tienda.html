@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tienda · AuraOro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="index.html">AuraOro</a>
+  <nav><a href="index.html">Inicio</a><a href="tasacion.html">Tasación</a><a href="tienda.html" class="on">Tienda</a>
+  <button class="btn o" style="padding:6px 14px" onclick="toggle()">🛒 <span id="cnt">0</span></button></nav>
+</div></header>
+
+<section class="wrap">
+  <h2>Tienda</h2>
+  <p style="color:var(--mut)">Joyería de oro 18k y piezas de inversión. Reserve online y recoja en tienda.</p>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<aside id="cart">
+  <div style="display:flex;justify-content:space-between"><h3 style="color:var(--gold2)">Su reserva</h3><button class="btn o" style="padding:2px 12px" onclick="toggle()">✕</button></div>
+  <div id="items"></div>
+  <p class="price" id="tot"></p>
+  <a class="btn" id="wa" href="#" style="width:100%;text-align:center">Reservar por WhatsApp</a>
+  <p class="note">Sin pago online: la reserva se confirma y se paga en tienda.</p>
+</aside>
+
+<footer>© 2026 AuraOro · Web demo</footer>
+<script src="config.js"></script>
+<script src="chat.js"></script>
+<script>
+const P=DB.get("productos",PRODUCTOS0).filter(x=>x.vis!==false&&x.s!==0);
+let cat="Todas", cart=JSON.parse(JSON.stringify({}));
+const $=id=>document.getElementById(id), eur=v=>v.toLocaleString("es-ES")+" €";
+function chips(){
+  $("chips").innerHTML=["Todas",...new Set(P.map(x=>x.c))].map(c=>`<button class="chip ${c==cat?"on":""}" onclick="cat='${c}';render()">${c}</button>`).join("");
+}
+function render(){
+  chips();
+  $("grid").innerHTML=P.filter(x=>cat=="Todas"||x.c==cat).map(x=>`<div class="card"><div class="pic">${x.e}</div><h3>${x.n}</h3><p>${x.d}</p><div class="price">${eur(x.p)}</div><button class="btn" onclick="add(${x.id})">Añadir</button></div>`).join("");
+}
+function add(id){cart[id]=(cart[id]||0)+1;upd();$("cart").classList.add("open")}
+function del(id){delete cart[id];upd()}
+function toggle(){$("cart").classList.toggle("open")}
+function upd(){
+  const ids=Object.keys(cart);let t=0,txt=[];
+  $("items").innerHTML=ids.length?ids.map(i=>{const x=P.find(p=>p.id==i),q=cart[i];t+=x.p*q;txt.push(`${q} x ${x.n}`);return `<div class="line"><span>${q} × ${x.n}</span><span>${eur(x.p*q)} <button onclick="del(${i})">✕</button></span></div>`}).join(""):'<p class="note">Vacío</p>';
+  $("cnt").textContent=ids.reduce((a,i)=>a+cart[i],0);
+  $("tot").textContent="Total: "+eur(t);
+  $("wa").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent("Hola, quiero reservar: "+txt.join(", ")+". Total "+eur(t));$("wa").onclick=()=>{if(ids.length)addLead({tipo:"Reserva tienda",detalle:txt.join(", "),total:t})};
+}
+render();upd();
+</script>
+</body>
+</html>

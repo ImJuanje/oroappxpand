@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · AuraOro</title>
+<link rel="stylesheet" href="style.css">
+<style>
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0}
+.pane{display:none}.pane.on{display:block}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px}
+.kpi b{display:block;font-size:1.6rem;color:var(--gold2);font-family:Georgia,serif}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;align-items:end}
+.sm{padding:4px 10px;font-size:.8rem}
+#login{max-width:340px;margin:120px auto}
+textarea{min-height:60px}
+</style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <h3>Acceso al panel</h3>
+  <label>Contraseña</label>
+  <input id="pw" type="password" onkeydown="if(event.key=='Enter')login()">
+  <p class="note" id="err"></p>
+  <br><button class="btn" onclick="login()">Entrar</button>
+  <p class="note">Demo: contraseña por defecto <b>oro1234</b></p>
+</div>
+
+<div id="app" hidden>
+<header><div class="wrap">
+  <span class="logo">AuraOro · Panel</span>
+  <nav><a href="index.html">Ver web</a><a href="#" onclick="sessionStorage.removeItem('oro_ok');location.reload()">Salir</a></nav>
+</div></header>
+
+<div class="wrap" style="padding-bottom:80px">
+  <div class="tabs">
+    <button class="chip on" data-t="v" onclick="show('v')">Ventas</button>
+    <button class="chip" data-t="l" onclick="show('l')">Solicitudes</button>
+    <button class="chip" data-t="p" onclick="show('p')">Tienda y catálogo</button>
+    <button class="chip" data-t="a" onclick="show('a')">Ajustes</button>
+  </div>
+
+  <!-- VENTAS -->
+  <div class="pane on" id="p_v">
+    <div class="kpi">
+      <div class="card">Ventas del mes<b id="k1"></b></div>
+      <div class="card">Compras de oro del mes<b id="k2"></b></div>
+      <div class="card">Operaciones<b id="k3"></b></div>
+      <div class="card">Solicitudes nuevas<b id="k4"></b></div>
+    </div>
+    <div class="card">
+      <h3>Registrar operación</h3>
+      <div class="row">
+        <div><label>Fecha</label><input id="vf" type="date"></div>
+        <div><label>Tipo</label><select id="vt"><option>Venta</option><option>Compra de oro</option></select></div>
+        <div><label>Concepto</label><input id="vc" placeholder="Ej: Cadena 18k"></div>
+        <div><label>Gramos (opc.)</label><input id="vg" type="number" step="0.1"></div>
+        <div><label>Importe €</label><input id="vi" type="number" step="0.01"></div>
+        <div><label>Pago</label><select id="vp"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div>
+        <button class="btn" onclick="addV()">Añadir</button>
+      </div>
+    </div>
+    <br>
+    <div class="card scroll">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3>Historial</h3><button class="btn o sm" onclick="csv()">Exportar CSV</button></div>
+      <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>g</th><th>Importe</th><th>Pago</th><th></th></tr></thead><tbody id="tv"></tbody></table>
+    </div>
+  </div>
+
+  <!-- SOLICITUDES -->
+  <div class="pane" id="p_l">
+    <div class="card scroll">
+      <h3>Solicitudes y tasaciones</h3>
+      <p class="note">Llegan de la tasación online, el formulario de contacto y las reservas de la tienda.</p>
+      <table><thead><tr><th>Fecha</th><th>Origen</th><th>Contacto</th><th>Detalle</th><th>Estado</th><th></th></tr></thead><tbody id="tl"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TIENDA -->
+  <div class="pane" id="p_p">
+    <div class="card">
+      <h3>Producto</h3>
+      <input id="pid" type="hidden">
+      <div class="row">
+        <div><label>Nombre</label><input id="pn"></div>
+        <div><label>Categoría</label><input id="pc" placeholder="Anillos"></div>
+        <div><label>Precio €</label><input id="pp" type="number" step="0.01"></div>
+        <div><label>Icono</label><input id="pe" placeholder="💍"></div>
+        <div><label>Stock (vacío = sin límite)</label><input id="ps" type="number" min="0"></div>
+      </div>
+      <label>Descripción</label><input id="pd" placeholder="Peso, pureza, medidas...">
+      <label style="display:flex;gap:8px;align-items:center"><input id="pv" type="checkbox" checked style="width:auto"> Visible en la tienda</label>
+      <br><button class="btn" onclick="svP()">Guardar producto</button> <button class="btn o" onclick="clrP()">Limpiar</button>
+    </div>
+    <br>
+    <div class="card scroll">
+      <h3>Catálogo</h3>
+      <table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr></thead><tbody id="tp"></tbody></table>
+    </div>
+  </div>
+
+  <!-- AJUSTES -->
+  <div class="pane" id="p_a">
+    <div class="card" style="max-width:560px">
+      <h3>Precio del oro</h3>
+      <label>Oro 24k (€/gramo): se muestra en la web y calcula las tasaciones</label>
+      <input id="sp" type="number" step="0.01" oninput="pv()">
+      <p class="note" id="pvw"></p>
+      <div class="row">
+        <div><label>Oferta mínima (% del valor)</label><input id="smi" type="number" min="1" max="100"></div>
+        <div><label>Oferta máxima (%)</label><input id="sma" type="number" min="1" max="100"></div>
+      </div>
+      <label>WhatsApp del negocio (con prefijo, sin +)</label><input id="sw">
+      <label>Nueva contraseña del panel (opcional)</label><input id="spw" type="password">
+      <br><br><button class="btn" onclick="svA()">Guardar ajustes</button>
+      <p class="note" id="oka"></p>
+    </div>
+    <br>
+    <button class="btn o sm" onclick="rst()">Borrar todos los datos demo</button>
+  </div>
+</div>
+</div>
+
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const eur=v=>(+v||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let V=DB.get("ventas",[]), L=DB.get("leads",[]), P=DB.get("productos",PRODUCTOS0);
+
+function login(){
+  if($("pw").value===DB.get("pass","oro1234")){sessionStorage.oro_ok=1;init()}
+  else $("err").textContent="Contraseña incorrecta";
+}
+function init(){$("login").hidden=true;$("app").hidden=false;fill();rl();rv();rp()}
+if(sessionStorage.oro_ok)init();
+function show(t){
+  if(t=="l"){L=DB.get("leads",[]);rl()}
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id=="p_"+t));
+  document.querySelectorAll(".tabs .chip").forEach(c=>c.classList.toggle("on",c.dataset.t==t));
+}
+
+/* Ventas */
+function rv(){
+  const m=new Date().toISOString().slice(0,7);
+  const s=t=>V.filter(x=>x.tipo==t&&x.fecha.startsWith(m)).reduce((a,x)=>a+x.imp,0);
+  $("k1").textContent=eur(s("Venta"));$("k2").textContent=eur(s("Compra de oro"));
+  $("k3").textContent=V.length;$("k4").textContent=L.filter(x=>x.estado=="Nueva").length;
+  $("tv").innerHTML=[...V].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id).map(x=>`<tr><td>${esc(x.fecha)}</td><td>${esc(x.tipo)}</td><td>${esc(x.concepto)}</td><td>${x.g||"—"}</td><td>${eur(x.imp)}</td><td>${esc(x.pago)}</td><td><button class="btn o sm" onclick="delV(${x.id})">✕</button></td></tr>`).join("")||'<tr><td colspan="7" class="note">Aún no hay operaciones.</td></tr>';
+}
+function addV(){
+  const imp=parseFloat($("vi").value);
+  if(!imp||!$("vc").value.trim())return alert("Concepto e importe son obligatorios");
+  V.push({id:Date.now(),fecha:$("vf").value,tipo:$("vt").value,concepto:$("vc").value.trim(),g:parseFloat($("vg").value)||0,imp,pago:$("vp").value});
+  DB.set("ventas",V);["vc","vg","vi"].forEach(i=>$(i).value="");rv();
+}
+function delV(id){V=V.filter(x=>x.id!=id);DB.set("ventas",V);rv()}
+function csv(){
+  const r=[["Fecha","Tipo","Concepto","Gramos","Importe","Pago"],...V.map(x=>[x.fecha,x.tipo,x.concepto,x.g,x.imp,x.pago])];
+  const t=r.map(a=>a.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="ventas.csv";a.click();
+}
+
+/* Solicitudes */
+const wa=x=>{let d=(x.telefono||"").replace(/\D/g,"");if(d.length==9)d="34"+d;return "https://wa.me/"+d+"?text="+encodeURIComponent("Hola "+(x.nombre||"")+", le contactamos de "+CONFIG.nombre+" sobre su solicitud.")};
+function rl(){
+  $("tl").innerHTML=L.map(x=>`<tr><td>${new Date(x.fecha).toLocaleDateString("es-ES")}</td><td>${esc(x.tipo)}</td><td>${esc(x.nombre||"—")}<br>${esc(x.telefono||"")}</td><td>${esc(x.detalle)}${x.estimacion?"<br><b>"+esc(x.estimacion)+"</b>":""}${x.total?"<br><b>"+eur(x.total)+"</b>":""}</td><td><select onchange="est(${x.id},this.value)">${["Nueva","Contactada","Cerrada"].map(e=>`<option ${e==x.estado?"selected":""}>${e}</option>`).join("")}</select></td><td>${x.telefono?`<a class="btn o sm" target="_blank" href="${wa(x)}">WhatsApp</a> `:""}<button class="btn o sm" onclick="delL(${x.id})">✕</button></td></tr>`).join("")||'<tr><td colspan="6" class="note">Sin solicitudes todavía.</td></tr>';
+  rv();
+}
+function est(id,e){L.find(x=>x.id==id).estado=e;DB.set("leads",L);rv()}
+function delL(id){L=L.filter(x=>x.id!=id);DB.set("leads",L);rl()}
+
+/* Tienda */
+function rp(){
+  $("tp").innerHTML=P.map(x=>`<tr><td>${esc(x.e)} ${esc(x.n)}<br><span class="note">${esc(x.d)}</span></td><td>${esc(x.c)}</td><td>${eur(x.p)}</td><td>${x.s??"—"}</td><td>${x.vis===false||x.s===0?"Oculto":"Visible"}</td><td><button class="btn o sm" onclick="edP(${x.id})">Editar</button> <button class="btn o sm" onclick="delP(${x.id})">✕</button></td></tr>`).join("");
+}
+function edP(id){
+  const x=P.find(p=>p.id==id);
+  $("pid").value=id;$("pn").value=x.n;$("pc").value=x.c;$("pp").value=x.p;$("pe").value=x.e;$("pd").value=x.d||"";$("ps").value=x.s??"";$("pv").checked=x.vis!==false;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function clrP(){["pid","pn","pc","pp","pe","pd","ps"].forEach(i=>$(i).value="");$("pv").checked=true}
+function svP(){
+  const o={id:+$("pid").value||Date.now(),n:$("pn").value.trim(),c:$("pc").value.trim()||"General",p:parseFloat($("pp").value)||0,e:$("pe").value.trim()||"💍",d:$("pd").value.trim(),s:$("ps").value===""?undefined:parseInt($("ps").value),vis:$("pv").checked};
+  if(!o.n)return alert("El nombre es obligatorio");
+  const i=P.findIndex(p=>p.id==o.id);if(i<0)P.push(o);else P[i]=o;
+  DB.set("productos",P);clrP();rp();
+}
+function delP(id){if(confirm("¿Eliminar producto?")){P=P.filter(p=>p.id!=id);DB.set("productos",P);rp()}}
+
+/* Ajustes */
+function fill(){
+  $("sp").value=CONFIG.precio24k;$("smi").value=Math.round(CONFIG.margenMin*100);$("sma").value=Math.round(CONFIG.margenMax*100);
+  $("sw").value=CONFIG.whatsapp;$("vf").value=new Date().toISOString().slice(0,10);pv();
+}
+function pv(){
+  const p=parseFloat($("sp").value)||0;
+  $("pvw").textContent=[["24k",.999],["22k",.916],["18k",.75],["14k",.585],["9k",.375]].map(([k,f])=>k+": "+eur(p*f)+"/g").join(" · ");
+}
+function svA(){
+  const p=parseFloat($("sp").value),mi=parseFloat($("smi").value),ma=parseFloat($("sma").value);
+  if(!(p>0))return alert("Precio no válido");
+  if(!(mi>0&&ma>=mi&&ma<=100))return alert("Revise los márgenes (mínimo ≤ máximo ≤ 100)");
+  DB.set("precio",p);DB.set("mmin",mi/100);DB.set("mmax",ma/100);DB.set("wa",$("sw").value.trim());
+  if($("spw").value)DB.set("pass",$("spw").value);$("spw").value="";
+  $("oka").textContent="Guardado. Ya se ve en la web.";
+}
+function rst(){
+  if(confirm("¿Borrar todos los datos demo?")){["precio","mmin","mmax","wa","productos","leads","ventas","pass"].forEach(k=>localStorage.removeItem("oro_"+k));location.reload()}
+}
+</script>
+</body>
+</html>

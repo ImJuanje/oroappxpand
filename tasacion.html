@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tasación de oro · AuraOro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="index.html">AuraOro</a>
+  <nav><a href="index.html">Inicio</a><a href="tasacion.html" class="on">Tasación</a><a href="tienda.html">Tienda</a><a href="index.html#contacto">Contacto</a></nav>
+</div></header>
+
+<section class="wrap">
+  <h2>Tasación online</h2>
+  <p style="color:var(--mut)">Estimación orientativa. Oro 24k hoy: <b style="color:var(--gold2)" data-precio></b></p>
+  <div class="two" style="margin-top:24px">
+    <div class="card">
+      <label>Tipo de pieza</label>
+      <select id="tipo"><option>Anillo</option><option>Cadena</option><option>Pulsera</option><option>Pendientes</option><option>Colgante</option><option>Moneda / lingote</option><option>Otro</option></select>
+      <label>Quilates (pureza)</label>
+      <select id="k">
+        <option value="0.999">24k · 999</option>
+        <option value="0.916">22k · 916</option>
+        <option value="0.75" selected>18k · 750</option>
+        <option value="0.585">14k · 585</option>
+        <option value="0.375">9k · 375</option>
+      </select>
+      <label>Peso total (gramos)</label>
+      <input id="g" type="number" min="0" step="0.1" placeholder="Ej: 12.5">
+      <label>Piedras o partes no metálicas</label>
+      <select id="pi"><option value="0">Ninguna</option><option value="0.05">Algunas (-5% peso)</option><option value="0.15">Muchas (-15% peso)</option></select>
+      <label>Cantidad de piezas</label>
+      <input id="n" type="number" min="1" value="1">
+    </div>
+    <div class="card res">
+      <p style="color:var(--mut)">Le ofrecemos aproximadamente</p>
+      <div class="big" id="rango">— €</div>
+      <p id="det" class="note">Introduzca el peso para calcular.</p>
+      <br>
+      <input id="nom" placeholder="Su nombre" style="margin-bottom:8px"><input id="tel" type="tel" placeholder="Su teléfono" style="margin-bottom:14px">
+      <button class="btn" id="ct">Que me contacten</button> <a class="btn o" id="wa" href="#">WhatsApp</a>
+      <p id="ok" class="note"></p>
+      <p class="note">Valor final sujeto a verificación de pureza y peso. Estimación sin compromiso.</p>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 AuraOro · Web demo</footer>
+<script src="config.js"></script>
+<script src="chat.js"></script>
+<script>
+const MARGEN_MIN = CONFIG.margenMin, MARGEN_MAX = CONFIG.margenMax;
+const $ = id => document.getElementById(id);
+let ult = null;
+const eur = v => v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}) + " €";
+function calc(){
+  const g = parseFloat($("g").value) || 0, n = parseInt($("n").value) || 1;
+  const neto = g * (1 - parseFloat($("pi").value));
+  const puro = neto * parseFloat($("k").value);
+  const valor = puro * CONFIG.precio24k;
+  if(!g){ ult=null; $("rango").textContent = "— €"; $("det").textContent = "Introduzca el peso para calcular."; return; }
+  $("rango").textContent = eur(valor*MARGEN_MIN) + " – " + eur(valor*MARGEN_MAX);
+  $("det").textContent = `${neto.toFixed(2)} g netos · ${puro.toFixed(2)} g de oro fino · valor de fusión ${eur(valor)}`;
+  const k = $("k").selectedOptions[0].text.split(" ")[0];
+  const msg = `Hola, quiero tasar: ${n} x ${$("tipo").value}, ${k}, ${g} g. Estimación web: ${$("rango").textContent}`;
+  $("wa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+  ult = {detalle:`${n} x ${$("tipo").value}, ${k}, ${g} g`, estimacion:$("rango").textContent};
+}
+["tipo","k","g","pi","n"].forEach(i => $(i).addEventListener("input", calc));
+function guardar(){
+  if(!ult){ $("ok").textContent="Introduzca el peso primero."; return false; }
+  if(!$("tel").value.trim()){ $("ok").textContent="Indique un teléfono para contactarle."; return false; }
+  addLead(Object.assign({tipo:"Tasación",nombre:$("nom").value.trim(),telefono:$("tel").value.trim()},ult));
+  $("ok").textContent="¡Recibido! Le contactaremos en breve."; return true;
+}
+$("ct").onclick=guardar;
+$("wa").onclick=()=>{ if(ult && $("tel").value.trim()) guardar(); };
+calc();
+</script>
+</body>
+</html>
