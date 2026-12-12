@@ -28,13 +28,12 @@ textarea{min-height:60px}
   <input id="pw" type="password" onkeydown="if(event.key=='Enter')login()">
   <p class="note" id="err"></p>
   <br><button class="btn" onclick="login()">Entrar</button>
-  <p class="note">Demo: contraseña por defecto <b>oro1234</b></p>
 </div>
 
 <div id="app" hidden>
 <header><div class="wrap">
   <span class="logo">AuraOro · Panel</span>
-  <nav><a href="index.html">Ver web</a><a href="#" onclick="sessionStorage.removeItem('oro_ok');location.reload()">Salir</a></nav>
+  <nav><a href="index.html">Ver web</a><a href="#" onclick="sessionStorage.removeItem('oro_tk');location.reload()">Salir</a></nav>
 </div></header>
 
 <div class="wrap" style="padding-bottom:80px">
@@ -116,7 +115,6 @@ textarea{min-height:60px}
         <div><label>Oferta máxima (%)</label><input id="sma" type="number" min="1" max="100"></div>
       </div>
       <label>WhatsApp del negocio (con prefijo, sin +)</label><input id="sw">
-      <label>Nueva contraseña del panel (opcional)</label><input id="spw" type="password">
       <br><br><button class="btn" onclick="svA()">Guardar ajustes</button>
       <p class="note" id="oka"></p>
     </div>
@@ -131,16 +129,31 @@ textarea{min-height:60px}
 const $=id=>document.getElementById(id);
 const eur=v=>(+v||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let V=DB.get("ventas",[]), L=DB.get("leads",[]), P=DB.get("productos",PRODUCTOS0);
+let V=[], L=[], P=[], S={precio:95,mmin:.78,mmax:.9,wa:""};
 
-function login(){
-  if($("pw").value===DB.get("pass","oro1234")){sessionStorage.oro_ok=1;init()}
-  else $("err").textContent="Contraseña incorrecta";
+const tk=()=>sessionStorage.oro_tk;
+async function api(path,opt={}){
+  const r=await fetch("/api"+path,{...opt,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk()}});
+  if(r.status==401){sessionStorage.removeItem("oro_tk");location.reload();throw new Error("401")}
+  if(!r.ok)throw new Error(await r.text());
+  return r.json();
 }
-function init(){$("login").hidden=true;$("app").hidden=false;fill();rl();rv();rp()}
-if(sessionStorage.oro_ok)init();
+const save=(k,v)=>api("/admin/"+k,{method:"PUT",body:JSON.stringify(v)}).then(()=>true).catch(()=>{alert("No se pudo guardar. Inténtelo de nuevo.");return false});
+
+async function login(){
+  try{
+    const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("pw").value})});
+    if(!r.ok){$("err").textContent="Contraseña incorrecta";return}
+    sessionStorage.oro_tk=(await r.json()).token;init();
+  }catch(e){$("err").textContent="No se pudo conectar con el servidor"}
+}
+async function init(){
+  try{const d=await api("/admin/data");V=d.ventas;P=d.productos;L=d.leads;S=d.ajustes}catch(e){return}
+  $("login").hidden=true;$("app").hidden=false;fill();rl();rp();
+}
+if(tk())init();
 function show(t){
-  if(t=="l"){L=DB.get("leads",[]);rl()}
+  if(t=="l")api("/admin/leads").then(d=>{L=d;rl()}).catch(()=>{});
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id=="p_"+t));
   document.querySelectorAll(".tabs .chip").forEach(c=>c.classList.toggle("on",c.dataset.t==t));
 }
@@ -157,9 +170,9 @@ function addV(){
   const imp=parseFloat($("vi").value);
   if(!imp||!$("vc").value.trim())return alert("Concepto e importe son obligatorios");
   V.push({id:Date.now(),fecha:$("vf").value,tipo:$("vt").value,concepto:$("vc").value.trim(),g:parseFloat($("vg").value)||0,imp,pago:$("vp").value});
-  DB.set("ventas",V);["vc","vg","vi"].forEach(i=>$(i).value="");rv();
+  save("ventas",V);["vc","vg","vi"].forEach(i=>$(i).value="");rv();
 }
-function delV(id){V=V.filter(x=>x.id!=id);DB.set("ventas",V);rv()}
+function delV(id){V=V.filter(x=>x.id!=id);save("ventas",V);rv()}
 function csv(){
   const r=[["Fecha","Tipo","Concepto","Gramos","Importe","Pago"],...V.map(x=>[x.fecha,x.tipo,x.concepto,x.g,x.imp,x.pago])];
   const t=r.map(a=>a.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\n");
@@ -169,11 +182,11 @@ function csv(){
 /* Solicitudes */
 const wa=x=>{let d=(x.telefono||"").replace(/\D/g,"");if(d.length==9)d="34"+d;return "https://wa.me/"+d+"?text="+encodeURIComponent("Hola "+(x.nombre||"")+", le contactamos de "+CONFIG.nombre+" sobre su solicitud.")};
 function rl(){
-  $("tl").innerHTML=L.map(x=>`<tr><td>${new Date(x.fecha).toLocaleDateString("es-ES")}</td><td>${esc(x.tipo)}</td><td>${esc(x.nombre||"—")}<br>${esc(x.telefono||"")}</td><td>${esc(x.detalle)}${x.estimacion?"<br><b>"+esc(x.estimacion)+"</b>":""}${x.total?"<br><b>"+eur(x.total)+"</b>":""}</td><td><select onchange="est(${x.id},this.value)">${["Nueva","Contactada","Cerrada"].map(e=>`<option ${e==x.estado?"selected":""}>${e}</option>`).join("")}</select></td><td>${x.telefono?`<a class="btn o sm" target="_blank" href="${wa(x)}">WhatsApp</a> `:""}<button class="btn o sm" onclick="delL(${x.id})">✕</button></td></tr>`).join("")||'<tr><td colspan="6" class="note">Sin solicitudes todavía.</td></tr>';
+  $("tl").innerHTML=L.map(x=>`<tr><td>${new Date(x.fecha).toLocaleDateString("es-ES")}</td><td>${esc(x.tipo)}</td><td>${esc(x.nombre||"—")}<br>${esc(x.telefono||"")}</td><td>${esc(x.detalle)}${x.estimacion?"<br><b>"+esc(x.estimacion)+"</b>":""}${x.total?"<br><b>"+eur(x.total)+"</b>":""}</td><td><select onchange="est('${x.id}',this.value)">${["Nueva","Contactada","Cerrada"].map(e=>`<option ${e==x.estado?"selected":""}>${e}</option>`).join("")}</select></td><td>${x.telefono?`<a class="btn o sm" target="_blank" href="${wa(x)}">WhatsApp</a> `:""}<button class="btn o sm" onclick="delL('${x.id}')">✕</button></td></tr>`).join("")||'<tr><td colspan="6" class="note">Sin solicitudes todavía.</td></tr>';
   rv();
 }
-function est(id,e){L.find(x=>x.id==id).estado=e;DB.set("leads",L);rv()}
-function delL(id){L=L.filter(x=>x.id!=id);DB.set("leads",L);rl()}
+function est(id,e){L.find(x=>x.id==id).estado=e;api("/admin/lead/"+id,{method:"PATCH",body:JSON.stringify({estado:e})}).catch(()=>alert("No se pudo actualizar"));rv()}
+function delL(id){L=L.filter(x=>x.id!=id);api("/admin/lead/"+id,{method:"DELETE"}).catch(()=>alert("No se pudo borrar"));rl()}
 
 /* Tienda */
 function rp(){
@@ -189,14 +202,14 @@ function svP(){
   const o={id:+$("pid").value||Date.now(),n:$("pn").value.trim(),c:$("pc").value.trim()||"General",p:parseFloat($("pp").value)||0,e:$("pe").value.trim()||"💍",d:$("pd").value.trim(),s:$("ps").value===""?undefined:parseInt($("ps").value),vis:$("pv").checked};
   if(!o.n)return alert("El nombre es obligatorio");
   const i=P.findIndex(p=>p.id==o.id);if(i<0)P.push(o);else P[i]=o;
-  DB.set("productos",P);clrP();rp();
+  save("productos",P);clrP();rp();
 }
-function delP(id){if(confirm("¿Eliminar producto?")){P=P.filter(p=>p.id!=id);DB.set("productos",P);rp()}}
+function delP(id){if(confirm("¿Eliminar producto?")){P=P.filter(p=>p.id!=id);save("productos",P);rp()}}
 
 /* Ajustes */
 function fill(){
-  $("sp").value=CONFIG.precio24k;$("smi").value=Math.round(CONFIG.margenMin*100);$("sma").value=Math.round(CONFIG.margenMax*100);
-  $("sw").value=CONFIG.whatsapp;$("vf").value=new Date().toISOString().slice(0,10);pv();
+  $("sp").value=S.precio;$("smi").value=Math.round(S.mmin*100);$("sma").value=Math.round(S.mmax*100);
+  $("sw").value=S.wa;$("vf").value=new Date().toISOString().slice(0,10);pv();
 }
 function pv(){
   const p=parseFloat($("sp").value)||0;
@@ -206,12 +219,11 @@ function svA(){
   const p=parseFloat($("sp").value),mi=parseFloat($("smi").value),ma=parseFloat($("sma").value);
   if(!(p>0))return alert("Precio no válido");
   if(!(mi>0&&ma>=mi&&ma<=100))return alert("Revise los márgenes (mínimo ≤ máximo ≤ 100)");
-  DB.set("precio",p);DB.set("mmin",mi/100);DB.set("mmax",ma/100);DB.set("wa",$("sw").value.trim());
-  if($("spw").value)DB.set("pass",$("spw").value);$("spw").value="";
-  $("oka").textContent="Guardado. Ya se ve en la web.";
+  S={precio:p,mmin:mi/100,mmax:ma/100,wa:$("sw").value.trim()};
+  save("ajustes",S).then(ok=>{if(ok)$("oka").textContent="Guardado. Ya se ve en la web."});
 }
 function rst(){
-  if(confirm("¿Borrar todos los datos demo?")){["precio","mmin","mmax","wa","productos","leads","ventas","pass"].forEach(k=>localStorage.removeItem("oro_"+k));location.reload()}
+  if(confirm("¿Borrar todos los datos (ventas, solicitudes, productos y ajustes)?"))api("/admin/reset",{method:"POST"}).then(()=>location.reload()).catch(()=>alert("No se pudo borrar"));
 }
 </script>
 </body>

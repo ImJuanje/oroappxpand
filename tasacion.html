@@ -51,7 +51,6 @@
 <script src="config.js"></script>
 <script src="chat.js"></script>
 <script>
-const MARGEN_MIN = CONFIG.margenMin, MARGEN_MAX = CONFIG.margenMax;
 const $ = id => document.getElementById(id);
 let ult = null;
 const eur = v => v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}) + " €";
@@ -61,7 +60,7 @@ function calc(){
   const puro = neto * parseFloat($("k").value);
   const valor = puro * CONFIG.precio24k;
   if(!g){ ult=null; $("rango").textContent = "— €"; $("det").textContent = "Introduzca el peso para calcular."; return; }
-  $("rango").textContent = eur(valor*MARGEN_MIN) + " – " + eur(valor*MARGEN_MAX);
+  $("rango").textContent = eur(valor*CONFIG.margenMin) + " – " + eur(valor*CONFIG.margenMax);
   $("det").textContent = `${neto.toFixed(2)} g netos · ${puro.toFixed(2)} g de oro fino · valor de fusión ${eur(valor)}`;
   const k = $("k").selectedOptions[0].text.split(" ")[0];
   const msg = `Hola, quiero tasar: ${n} x ${$("tipo").value}, ${k}, ${g} g. Estimación web: ${$("rango").textContent}`;
@@ -69,14 +68,15 @@ function calc(){
   ult = {detalle:`${n} x ${$("tipo").value}, ${k}, ${g} g`, estimacion:$("rango").textContent};
 }
 ["tipo","k","g","pi","n"].forEach(i => $(i).addEventListener("input", calc));
-function guardar(){
+async function guardar(){
   if(!ult){ $("ok").textContent="Introduzca el peso primero."; return false; }
   if(!$("tel").value.trim()){ $("ok").textContent="Indique un teléfono para contactarle."; return false; }
-  addLead(Object.assign({tipo:"Tasación",nombre:$("nom").value.trim(),telefono:$("tel").value.trim()},ult));
-  $("ok").textContent="¡Recibido! Le contactaremos en breve."; return true;
+  const ok=await addLead(Object.assign({tipo:"Tasación",nombre:$("nom").value.trim(),telefono:$("tel").value.trim()},ult));
+  $("ok").textContent=ok?"¡Recibido! Le contactaremos en breve.":"No se pudo enviar. Escríbanos por WhatsApp."; return ok;
 }
 $("ct").onclick=guardar;
 $("wa").onclick=()=>{ if(ult && $("tel").value.trim()) guardar(); };
+onReady(calc);
 calc();
 </script>
 </body>

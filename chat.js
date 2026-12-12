@@ -7,7 +7,7 @@
   const HORARIO = "Lunes a sábado, de 10:00 a 14:00 y de 17:00 a 20:00";
   const DIR = "C/ Ejemplo, 12";
   const waLink = () => `<a href="https://wa.me/${CONFIG.whatsapp}" target="_blank">WhatsApp</a>`;
-  const prods = () => DB.get("productos", PRODUCTOS0).filter(x => x.vis !== false && x.s !== 0);
+  const prods = () => PRODUCTOS.filter(x => x.vis !== false && x.s !== 0);
   let pend = null; // consulta sin respuesta a la espera de teléfono
 
   const R = [

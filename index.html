@@ -122,9 +122,9 @@ textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);
 <script src="config.js"></script>
 <script src="chat.js"></script>
 <script>
-document.getElementById("p18").textContent=(CONFIG.precio24k*.75).toFixed(2).replace(".",",")+" €/g";
+function ui(){document.getElementById("p18").textContent=(CONFIG.precio24k*.75).toFixed(2).replace(".",",")+" €/g";document.getElementById("wa").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent("Hola, quería información.")}
+onReady(ui);ui();
 function mv(d){const t=document.getElementById("track");t.scrollBy({left:d*(t.firstElementChild.offsetWidth+16)})}
-document.getElementById("wa").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent("Hola, quería información.");
 </script>
 </body>
 </html>
